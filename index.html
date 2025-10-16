@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control Financiero Multi-Empresa</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de la fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos personalizados y tipografía */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Color de fondo claro (Slate-50) */
+        }
+        .scrollable {
+            max-height: 500px; /* Altura máxima para la lista de transacciones */
+            overflow-y: auto;
+        }
+        /* Estilos para la barra de desplazamiento */
+        .scrollable::-webkit-scrollbar {
+            width: 8px;
+        }
+        .scrollable::-webkit-scrollbar-thumb {
+            background-color: #94a3b8; /* Slate-400 */
+            border-radius: 4px;
+        }
+        /* Clases de utilidad para colores de estado */
+        .ingreso-bg { background-color: #d1fae5; } /* Green-100 */
+        .gasto-bg { background-color: #fee2e2; } /* Red-100 */
+        /* Estilo para el botón activo en la navegación lateral */
+        .nav-btn.active {
+            background-color: #3b82f6; /* Blue-500 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <!-- 1. Barra de Navegación Lateral (Fija) -->
+    <div class="w-64 bg-white shadow-lg p-4 flex flex-col fixed h-full z-10">
+        <h1 class="text-3xl font-extrabold text-blue-600 mb-8 tracking-tight">FinanzasApp</h1>
+        
+        <nav class="flex-grow space-y-2">
+            <button id="nav-finances" class="nav-btn active w-full text-left p-3 rounded-xl transition duration-150 ease-in-out flex items-center space-x-3 text-gray-700 hover:bg-blue-100 hover:text-blue-600" onclick="window.switchView('finances')">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                <span>Finanzas</span>
+            </button>
+            <button id="nav-management" class="nav-btn w-full text-left p-3 rounded-xl transition duration-150 ease-in-out flex items-center space-x-3 text-gray-700 hover:bg-blue-100 hover:text-blue-600" onclick="window.switchView('management')">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Gestión</span>
+            </button>
+        </nav>
+
+        <div class="mt-8">
+            <h3 class="text-xs font-semibold uppercase text-gray-400 mb-2">Compañías</h3>
+            <div id="company-selector" class="space-y-1">
+                <!-- Los botones de compañías se inyectarán aquí -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Contenido Principal -->
+    <div class="flex-grow ml-64 p-8 transition-all duration-300">
+        
+        <!-- Contenedor del Título y Resumen -->
+        <header class="mb-8">
+            <h2 id="company-title" class="text-4xl font-bold text-gray-800">LEOON TEAM</h2>
+            <p class="text-gray-500 mt-1">Panel de control y gestión financiera.</p>
+        </header>
+
+        <!-- Modales -->
+        <!-- Modal simple de mensaje -->
+        <div id="custom-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 transition-opacity duration-300">
+            <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-sm transform transition-all duration-300 scale-100">
+                <h3 id="modal-title" class="text-xl font-bold mb-4 text-gray-800">Título</h3>
+                <p id="modal-message" class="text-gray-600 mb-6">Mensaje</p>
+                <button onclick="closeModal()" class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-150">Aceptar</button>
+            </div>
+        </div>
+
+        <!-- Modal de Edición de Transacción -->
+        <div id="edit-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 transition-opacity duration-300">
+            <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg transform transition-all duration-300 scale-100">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800">Editar Transacción</h3>
+                <form id="edit-transaction-form" class="space-y-4">
+                    <input type="hidden" id="edit-id" name="id">
+
+                    <div>
+                        <label for="edit-type" class="block text-sm font-medium text-gray-700">Tipo</label>
+                        <select id="edit-type" name="type" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                            <option value="ingreso">Ingreso</option>
+                            <option value="gasto">Gasto</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="edit-amount" class="block text-sm font-medium text-gray-700">Monto (USD)</label>
+                        <input type="number" id="edit-amount" name="amount" required step="0.01" min="0.01" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+
+                    <div>
+                        <label for="edit-description" class="block text-sm font-medium text-gray-700">Descripción</label>
+                        <input type="text" id="edit-description" name="description" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                    
+                    <div>
+                        <label for="edit-client_supplier" class="block text-sm font-medium text-gray-700">Cliente/Proveedor</label>
+                        <input type="text" id="edit-client_supplier" name="client_supplier" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+                    
+                    <div>
+                        <label for="edit-date" class="block text-sm font-medium text-gray-700">Fecha</label>
+                        <input type="date" id="edit-date" name="date" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                    </div>
+
+                    <div class="flex justify-end space-x-4 pt-4">
+                        <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300 transition duration-150">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition duration-150">
+                            Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2.1. Vista de Finanzas (Predeterminada) -->
+        <div id="finances-view" class="view-content space-y-8">
+            
+            <!-- Resumen de Balance -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-md border-b-4 border-blue-500">
+                    <p class="text-sm font-medium text-gray-500">Balance Total</p>
+                    <p id="total-balance" class="text-3xl font-extrabold text-gray-900 mt-1">$0.00 USD</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-b-4 border-green-500">
+                    <p class="text-sm font-medium text-gray-500">Ingresos (30 días)</p>
+                    <p id="total-income" class="text-3xl font-extrabold text-green-600 mt-1">$0.00 USD</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border-b-4 border-red-500">
+                    <p class="text-sm font-medium text-gray-500">Gastos (30 días)</p>
+                    <p id="total-expense" class="text-3xl font-extrabold text-red-600 mt-1">$0.00 USD</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Columna 1: Agregar Transacción -->
+                <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg h-fit">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Añadir Transacción</h3>
+                    <form id="transaction-form" class="space-y-4">
+                        
+                        <div>
+                            <label for="type" class="block text-sm font-medium text-gray-700">Tipo</label>
+                            <select id="type" name="type" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                                <option value="ingreso">Ingreso</option>
+                                <option value="gasto">Gasto</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="amount" class="block text-sm font-medium text-gray-700">Monto (USD)</label>
+                            <input type="number" id="amount" name="amount" required step="0.01" min="0.01" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="Ej: 1500.00">
+                        </div>
+
+                        <div>
+                            <label for="description" class="block text-sm font-medium text-gray-700">Descripción</label>
+                            <input type="text" id="description" name="description" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="Ej: Pago de cliente X">
+                        </div>
+                        
+                        <!-- CAMPO: Cliente/Proveedor -->
+                        <div>
+                            <label for="client_supplier" class="block text-sm font-medium text-gray-700">Cliente/Proveedor</label>
+                            <input type="text" id="client_supplier" name="client_supplier" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="Ej: Juan Pérez / Empresa ABC">
+                        </div>
+                        
+                        <div>
+                            <label for="date" class="block text-sm font-medium text-gray-700">Fecha</label>
+                            <input type="date" id="date" name="date" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+                        </div>
+
+                        <button type="submit" class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-150 shadow-md">
+                            Guardar Transacción
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Columna 2: Historial de Transacciones -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">Historial de Transacciones</h3>
+                    
+                    <!-- NUEVO: Filtro por Cliente/Proveedor -->
+                    <div class="flex items-center space-x-4 mb-4">
+                        <label for="filter-client" class="text-sm font-medium text-gray-700 whitespace-nowrap">Filtrar por Cliente/Proveedor:</label>
+                        <select id="filter-client" onchange="loadTransactions(this.value)" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border text-sm">
+                            <option value="">-- Mostrar Todos --</option>
+                            <!-- Opciones de clientes/proveedores inyectadas por JS -->
+                        </select>
+                    </div>
+
+                    <div class="scrollable">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50 sticky top-0">
+                                <tr>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Fecha</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/12">Tipo</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Monto (USD)</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-2/6">Cliente/Proveedor</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions-list" class="bg-white divide-y divide-gray-200">
+                                <!-- Filas de transacciones inyectadas por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="no-transactions" class="text-center text-gray-500 py-10 hidden">
+                        Aún no hay transacciones para esta compañía.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conversor de Moneda -->
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">Conversor USD a COP</h3>
+                <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4 items-center">
+                    <div class="flex-grow w-full md:w-auto">
+                        <label for="usd-amount" class="block text-sm font-medium text-gray-700">Monto en USD</label>
+                        <input type="number" id="usd-amount" required step="0.01" min="0.01" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="USD">
+                    </div>
+                    <button id="convert-btn" class="w-full md:w-auto mt-4 md:mt-0 bg-green-600 text-white p-3 rounded-lg font-semibold hover:bg-green-700 transition duration-150 shadow-md">
+                        Convertir
+                    </button>
+                    <div class="flex-grow w-full md:w-auto text-center md:text-left">
+                        <p class="text-sm font-medium text-gray-700">Resultado en COP</p>
+                        <p id="conversion-result" class="text-2xl font-bold text-gray-900 mt-1">$0.00 COP</p>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-4">Tasa de cambio actual: <span id="exchange-rate-display">Cargando...</span></p>
+            </div>
+        </div>
+
+        <!-- 2.2. Vista de Gestión (Oculta) -->
+        <div id="management-view" class="view-content hidden space-y-8">
+            <h3 class="text-3xl font-bold text-gray-800">Gestión de Compañías</h3>
+            <div class="flex justify-between items-center mb-6">
+                <p class="text-gray-500">Administra, añade o elimina las compañías de tu panel.</p>
+                <!-- Botón de Exportación -->
+                <button onclick="exportTransactionsCSV()" class="flex items-center space-x-2 bg-purple-600 text-white p-3 rounded-lg font-semibold hover:bg-purple-700 transition duration-150 shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span>Exportar CSV (<span id="export-company-name">LEOON TEAM</span>)</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Columna 1: Añadir Compañía -->
+                <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg h-fit">
+                    <h4 class="text-xl font-semibold text-gray-800 mb-4">Añadir Nueva Compañía</h4>
+                    <form id="company-form" class="space-y-4">
+                        <div>
+                            <label for="new-company-name" class="block text-sm font-medium text-gray-700">Nombre de la Compañía</label>
+                            <input type="text" id="new-company-name" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" placeholder="Ej: Global Tech Solutions">
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-150 shadow-md">
+                            Crear Compañía
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Columna 2: Lista de Compañías -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg">
+                    <h4 class="text-xl font-semibold text-gray-800 mb-4">Compañías Existentes</h4>
+                    <div class="scrollable">
+                        <ul id="companies-list" class="divide-y divide-gray-200">
+                            <!-- Lista de compañías inyectadas por JS -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nueva Sección de Importación CSV -->
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h4 class="text-xl font-semibold text-gray-800 mb-4">Importar Transacciones (CSV)</h4>
+                <p class="text-sm text-gray-500 mb-4">Asegúrate de que el archivo CSV esté delimitado por punto y coma (;) y use coma (,) como separador decimal. El formato de las columnas debe ser: <code class="bg-gray-100 px-1 rounded">ID;Compañía;Tipo;Monto (USD);Fecha;Descripción;Cliente/Proveedor</code></p>
+                <form id="import-csv-form" class="space-y-4">
+                    <div>
+                        <label for="csv-file" class="block text-sm font-medium text-gray-700">Seleccionar Archivo CSV</label>
+                        <input type="file" id="csv-file" accept=".csv" required class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md">
+                        Importar a Compañía Actual
+                    </button>
+                </form>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- 3. Bloque de Lógica JavaScript -->
+    <script>
+        // Variables globales
+        let currentCompany = 'LEOON TEAM';
+        // Tasa por defecto para evitar fallos si la API no responde
+        let currentExchangeRate = 3900; 
+        
+        // Uso de localStorage para simular la base de datos
+        // Estructura: { "COMPANY_NAME": [{ id, type, amount, description, client_supplier, date }] }
+        function getDatabase() {
+            const data = localStorage.getItem('financeDB');
+            // Asegura que 'LEOON TEAM' exista por defecto si la DB está vacía.
+            const db = data ? JSON.parse(data) : {};
+            if (!db['LEOON TEAM']) {
+                db['LEOON TEAM'] = [];
+            }
+            return db;
+        }
+
+        function saveDatabase(db) {
+            localStorage.setItem('financeDB', JSON.stringify(db));
+        }
+
+        /**
+         * Funciones de Modales Simples
+         */
+        function showModal(title, message) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').innerHTML = message; // Usar innerHTML para mensajes complejos
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        window.showModal = showModal; // Exponer para el manejo de errores
+        
+        /**
+         * Funciones de Modal de Edición
+         */
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        window.closeEditModal = closeEditModal; // Exponer al HTML
+
+        // --- GESTIÓN DE COMPAÑÍAS ---
+        
+        window.switchCompany = (companyName) => {
+            currentCompany = companyName;
+            document.getElementById('company-title').textContent = companyName;
+            document.getElementById('export-company-name').textContent = companyName; 
+            updateCompanySelector();
+            
+            // Al cambiar de compañía, cargamos las transacciones y actualizamos los filtros
+            loadTransactions(); 
+            populateClientFilters(); 
+            updateSummary();
+        };
+
+        function getCompanies() {
+            const db = getDatabase();
+            return Object.keys(db);
+        }
+
+        function addCompany(name) {
+            let db = getDatabase();
+            if (db.hasOwnProperty(name)) {
+                showModal("Error", `La compañía "${name}" ya existe.`);
+                return false;
+            }
+            db[name] = [];
+            saveDatabase(db);
+            return true;
+        }
+
+        function deleteCompany(name) {
+            let db = getDatabase();
+            if (name === currentCompany) {
+                showModal("Error", "No puedes eliminar la compañía activa.");
+                return;
+            }
+            if (Object.keys(db).length <= 1) {
+                showModal("Error", "Debe haber al menos una compañía.");
+                return;
+            }
+
+            delete db[name];
+            saveDatabase(db);
+            
+            updateCompanyList();
+            updateCompanySelector();
+        }
+
+        function handleAddCompany(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-company-name').value.trim();
+            if (name && addCompany(name)) {
+                document.getElementById('new-company-name').value = '';
+                updateCompanyList();
+                updateCompanySelector();
+                window.switchCompany(name);
+            }
+        }
+
+        function updateCompanySelector() {
+            const selector = document.getElementById('company-selector');
+            selector.innerHTML = '';
+            const companies = getCompanies();
+
+            companies.forEach(company => {
+                const isActive = company === currentCompany;
+                const buttonClass = isActive 
+                    ? 'bg-blue-500 text-white shadow-md' 
+                    : 'text-gray-700 hover:bg-gray-100';
+
+                // Usamos una función que escape el nombre de la compañía
+                const escapedName = company.replace(/'/g, "\\'"); 
+                selector.innerHTML += `
+                    <button onclick="window.switchCompany('${escapedName}')" 
+                            class="w-full text-left p-2 rounded-lg transition duration-150 ${buttonClass} text-sm font-medium">
+                        ${company}
+                    </button>
+                `;
+            });
+        }
+
+        function updateCompanyList() {
+            const list = document.getElementById('companies-list');
+            list.innerHTML = '';
+            const companies = getCompanies();
+
+            companies.forEach(company => {
+                const isCurrent = company === currentCompany;
+                const escapedName = company.replace(/'/g, "\\'"); 
+                
+                const deleteButton = isCurrent 
+                    ? '<span class="text-gray-400 cursor-not-allowed text-xs"> (Activa)</span>'
+                    : `<button onclick="deleteCompany('${escapedName}')" 
+                                class="text-red-500 hover:text-red-700 text-sm font-medium transition duration-150">
+                                Eliminar
+                            </button>`;
+
+                list.innerHTML += `
+                    <li class="flex justify-between items-center py-3">
+                        <span class="font-medium text-gray-800">${company}</span>
+                        ${deleteButton}
+                    </li>
+                `;
+            });
+            if (companies.length === 0) {
+                 list.innerHTML = '<li class="text-center text-gray-500 py-4">No hay compañías.</li>';
+            }
+        }
+
+
+        // --- GESTIÓN DE TRANSACCIONES ---
+        
+        function getTransactionById(id) {
+            const db = getDatabase();
+            const transactions = db[currentCompany] || [];
+            return transactions.find(t => t.id === id);
+        }
+
+        window.openEditModal = (id) => {
+            const transaction = getTransactionById(id);
+            if (!transaction) {
+                showModal("Error", "Transacción no encontrada.");
+                return;
+            }
+
+            document.getElementById('edit-id').value = transaction.id;
+            document.getElementById('edit-type').value = transaction.type;
+            
+            // Usar Math.abs para mostrar el monto positivo en el campo de edición
+            document.getElementById('edit-amount').value = Math.abs(transaction.amount); 
+            document.getElementById('edit-description').value = transaction.description;
+            document.getElementById('edit-client_supplier').value = transaction.client_supplier;
+            document.getElementById('edit-date').value = transaction.date;
+
+            document.getElementById('edit-modal').classList.remove('hidden');
+        };
+
+        function updateTransaction(id, newType, newAmount, newDescription, newClientSupplier, newDate) {
+            let db = getDatabase();
+            const transactions = db[currentCompany] || [];
+            
+            const index = transactions.findIndex(t => t.id === id);
+            
+            if (index === -1) {
+                showModal("Error de Edición", "No se pudo encontrar la transacción para actualizar.");
+                return false;
+            }
+
+            if (newType === 'gasto') {
+                newAmount = -Math.abs(newAmount);
+            } else {
+                newAmount = Math.abs(newAmount);
+            }
+
+            transactions[index] = {
+                id: id,
+                type: newType,
+                amount: newAmount,
+                description: newDescription,
+                client_supplier: newClientSupplier,
+                date: newDate,
+            };
+
+            db[currentCompany] = transactions;
+            saveDatabase(db);
+            return true;
+        }
+
+        function handleEditTransaction(e) {
+            e.preventDefault();
+            const form = e.target;
+            
+            const id = form.id.value;
+            const type = form.type.value;
+            const amount = parseFloat(form.amount.value);
+            const description = form.description.value.trim();
+            const client_supplier = form.client_supplier.value.trim();
+            const date = form.date.value;
+
+            if (isNaN(amount) || amount <= 0) {
+                showModal("Error de Monto", "El monto debe ser un número positivo.");
+                return;
+            }
+            if (!description || !client_supplier || !date) {
+                showModal("Error de Campos", "Todos los campos son obligatorios.");
+                return;
+            }
+
+            if (updateTransaction(id, type, amount, description, client_supplier, date)) {
+                closeEditModal();
+                // Al actualizar, recargamos la tabla y los filtros
+                loadTransactions(); 
+                populateClientFilters(); 
+                updateSummary();
+                showModal("Éxito", "La transacción ha sido actualizada correctamente.");
+            }
+        }
+        
+        /**
+         * Rellena el select de filtros con todos los clientes/proveedores únicos.
+         */
+        function populateClientFilters() {
+            const db = getDatabase();
+            const transactions = db[currentCompany] || [];
+            const clientSet = new Set();
+
+            transactions.forEach(t => {
+                if (t.client_supplier && t.client_supplier.trim()) {
+                    clientSet.add(t.client_supplier.trim());
+                }
+            });
+
+            const filterSelect = document.getElementById('filter-client');
+            const currentValue = filterSelect.value; // Guardar el valor actual para mantener el filtro
+            
+            filterSelect.innerHTML = '<option value="">-- Mostrar Todos --</option>'; // Opción por defecto
+            
+            const sortedClients = Array.from(clientSet).sort((a, b) => a.localeCompare(b));
+
+            sortedClients.forEach(client => {
+                const option = document.createElement('option');
+                option.value = client;
+                option.textContent = client;
+                filterSelect.appendChild(option);
+            });
+            
+            // Intentar reestablecer el filtro si el cliente aún existe
+            if (currentValue && sortedClients.includes(currentValue)) {
+                filterSelect.value = currentValue;
+            } else {
+                // Si el cliente filtrado ya no existe o es "Mostrar Todos", forzamos la recarga sin filtro.
+                loadTransactions(filterSelect.value); 
+            }
+        }
+
+
+        /**
+         * Carga y muestra las transacciones, con un filtro opcional.
+         * @param {string} [filterClient] - Nombre del cliente/proveedor a filtrar.
+         */
+        function loadTransactions(filterClient = document.getElementById('filter-client').value) {
+            const db = getDatabase();
+            let transactions = db[currentCompany] || [];
+            
+            // 1. Aplicar filtro
+            if (filterClient && filterClient !== "") {
+                transactions = transactions.filter(t => t.client_supplier === filterClient);
+            }
+            
+            // 2. Ordenar por fecha descendente
+            transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const listBody = document.getElementById('transactions-list');
+            listBody.innerHTML = '';
+            
+            if (transactions.length === 0) {
+                document.getElementById('no-transactions').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('no-transactions').classList.add('hidden');
+
+            transactions.forEach(t => {
+                const amountClass = t.type === 'ingreso' ? 'text-green-600' : 'text-red-600';
+                const formattedAmount = `$${Math.abs(t.amount).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+
+                const row = `
+                    <tr class="hover:bg-gray-50 transition duration-100">
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-800">${t.date}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm capitalize">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${t.type === 'ingreso' ? 'ingreso-bg text-green-800' : 'gasto-bg text-red-800'}">
+                                ${t.type}
+                            </span>
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm font-bold ${amountClass}">${formattedAmount}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-600">${t.client_supplier || 'N/A'}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm space-x-2">
+                            <button onclick="window.openEditModal('${t.id}')" class="text-blue-500 hover:text-blue-700 transition duration-150 font-medium">
+                                Editar
+                            </button>
+                            <button onclick="deleteTransaction('${t.id}')" class="text-red-500 hover:text-red-700 transition duration-150 font-medium">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                listBody.innerHTML += row;
+            });
+        }
+        
+        function handleAddTransaction(e) {
+            e.preventDefault();
+            const form = e.target;
+            
+            const type = form.type.value;
+            let amount = parseFloat(form.amount.value);
+            const description = form.description.value.trim();
+            const client_supplier = form.client_supplier.value.trim();
+            const date = form.date.value;
+
+            if (isNaN(amount) || amount <= 0) {
+                showModal("Error de Monto", "El monto debe ser un número positivo.");
+                return;
+            }
+            
+            if (!client_supplier) {
+                 showModal("Error de Campo", "El campo Cliente/Proveedor es obligatorio.");
+                 return;
+            }
+
+            if (type === 'gasto') {
+                amount = -amount;
+            }
+
+            const newTransaction = {
+                id: crypto.randomUUID(),
+                type,
+                amount,
+                description,
+                client_supplier, 
+                date,
+            };
+
+            let db = getDatabase();
+            if (!db[currentCompany]) {
+                db[currentCompany] = [];
+            }
+            db[currentCompany].push(newTransaction);
+            saveDatabase(db);
+            
+            // Recargar transacciones y filtros
+            loadTransactions(); 
+            populateClientFilters(); 
+            updateSummary();
+            form.reset();
+            document.getElementById('date').valueAsDate = new Date(); // Re-establecer la fecha
+        }
+
+        function deleteTransaction(id) {
+            let db = getDatabase();
+            if (!db[currentCompany]) return;
+
+            db[currentCompany] = db[currentCompany].filter(t => t.id !== id);
+            saveDatabase(db);
+
+            // Recargar transacciones y filtros
+            loadTransactions(); 
+            populateClientFilters(); 
+            updateSummary();
+        }
+
+        // --- FUNCIONES DE EXPORTACIÓN ---
+        
+        window.exportTransactionsCSV = () => {
+            const db = getDatabase();
+            const transactions = db[currentCompany] || [];
+
+            if (transactions.length === 0) {
+                showModal("Error de Exportación", "No hay transacciones para exportar en la compañía actual.");
+                return;
+            }
+
+            const headers = ['ID', 'Compañía', 'Tipo', 'Monto (USD)', 'Fecha', 'Descripción', 'Cliente/Proveedor'];
+            let csvContent = headers.join(';') + '\n'; 
+
+            transactions.forEach(t => {
+                const escapeAndFormat = (value) => {
+                    if (typeof value === 'number') {
+                        return value.toFixed(2).replace('.', ','); 
+                    }
+                    let stringValue = String(value || '').replace(/"/g, '""'); 
+                    if (stringValue.includes(';') || stringValue.includes(',') || stringValue.includes('\n')) {
+                        return `"${stringValue}"`;
+                    }
+                    return stringValue;
+                };
+
+                const row = [
+                    escapeAndFormat(t.id),
+                    escapeAndFormat(currentCompany),
+                    escapeAndFormat(t.type),
+                    escapeAndFormat(t.amount), 
+                    escapeAndFormat(t.date),
+                    escapeAndFormat(t.description),
+                    escapeAndFormat(t.client_supplier || '') 
+                ].join(';') + '\n';
+
+                csvContent += row;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const fileName = `Transacciones_${currentCompany.replace(/ /g, '_')}_${dateStr}.csv`;
+
+            if (navigator.msSaveBlob) { 
+                navigator.msSaveBlob(blob, fileName);
+            } else {
+                link.href = URL.createObjectURL(blob);
+                link.setAttribute('download', fileName);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showModal("Exportación Iniciada", `El archivo <strong>${fileName}</strong> se ha descargado.`);
+            }
+        };
+
+
+        // --- Lógica de Importación de CSV ---
+
+        function parseCsvNumber(csvStr) {
+            if (!csvStr) return 0;
+            const cleaned = csvStr.trim().replace(/"/g, '').replace('\r', ''); 
+            const standardized = cleaned.replace(',', '.');
+            return parseFloat(standardized);
+        }
+
+        function handleImportCSV(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('csv-file');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showModal("Error de Archivo", "Por favor, selecciona un archivo CSV.");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const content = event.target.result;
+                const lines = content.replace(/\r/g, '').split('\n').filter(line => line.trim() !== '');
+
+                if (lines.length <= 1) {
+                    showModal("Error de Contenido", "El archivo CSV está vacío o solo tiene encabezados.");
+                    return;
+                }
+
+                const expectedHeaders = ['ID', 'Compañía', 'Tipo', 'Monto (USD)', 'Fecha', 'Descripción', 'Cliente/Proveedor'];
+
+                const headerLine = lines[0].trim().replace(/"/g, '');
+                const fileHeaders = headerLine.split(';').map(h => h.trim());
+                
+                if (fileHeaders.length < expectedHeaders.length) {
+                    showModal("Error de Formato", `El CSV debe tener al menos ${expectedHeaders.length} columnas (${expectedHeaders.join(';')}).`);
+                    return;
+                }
+                
+                const headerMap = {};
+                expectedHeaders.forEach(header => {
+                    const index = fileHeaders.findIndex(h => h.toUpperCase() === header.toUpperCase());
+                    if (index !== -1) {
+                        headerMap[header] = index;
+                    }
+                });
+                
+                if (Object.keys(headerMap).length < expectedHeaders.length) {
+                    showModal("Error de Encabezado", `Faltan columnas críticas en el archivo. Asegúrate de tener: ${expectedHeaders.join(', ')}.`);
+                    return;
+                }
+
+                const importedTransactions = [];
+                let errorCount = 0;
+
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i];
+                    const values = line.split(';');
+                    
+                    try {
+                        const getVal = (header) => {
+                            const index = headerMap[header];
+                            return values[index] ? values[index].trim().replace(/"/g, '').replace('\r', '') : '';
+                        };
+
+                        const typeRaw = getVal('Tipo').toLowerCase();
+                        let amountRaw = parseCsvNumber(getVal('Monto (USD)'));
+                        const dateRaw = getVal('Fecha');
+                        const descriptionRaw = getVal('Descripción');
+                        const idRaw = getVal('ID');
+                        const clientSupplierRaw = getVal('Cliente/Proveedor'); 
+                        
+                        if (!['ingreso', 'gasto'].includes(typeRaw) || isNaN(amountRaw) || amountRaw === 0 || !dateRaw || !descriptionRaw || !clientSupplierRaw) {
+                            console.error(`Línea ${i + 1} ignorada: datos inválidos (Tipo, Monto, Fecha, Descripción o Cliente/Proveedor).`, line);
+                            errorCount++;
+                            continue;
+                        }
+
+                        if (typeRaw === 'ingreso') {
+                            amountRaw = Math.abs(amountRaw); 
+                        } else if (typeRaw === 'gasto') {
+                            amountRaw = -Math.abs(amountRaw); 
+                        }
+                        
+                        const transaction = {
+                            id: (idRaw && idRaw.length > 10) ? idRaw : crypto.randomUUID(), 
+                            type: typeRaw,
+                            amount: amountRaw,
+                            description: descriptionRaw,
+                            client_supplier: clientSupplierRaw, 
+                            date: dateRaw, 
+                        };
+
+                        importedTransactions.push(transaction);
+
+                    } catch (e) {
+                        console.error(`Línea ${i + 1} ignorada por error de procesamiento interno: ${e.message}`, line);
+                        errorCount++;
+                    }
+                }
+
+                if (importedTransactions.length > 0) {
+                    let db = getDatabase();
+                    const currentList = db[currentCompany] || [];
+                    
+                    db[currentCompany] = [...currentList, ...importedTransactions];
+                    saveDatabase(db);
+                    
+                    // Recargar transacciones y filtros
+                    loadTransactions(); 
+                    populateClientFilters(); 
+                    updateSummary();
+                    fileInput.value = '';
+                    
+                    const message = `Se importaron <strong>${importedTransactions.length}</strong> transacciones a la compañía "${currentCompany}".`
+                                  + (errorCount > 0 ? `<br><br>Se omitieron <strong>${errorCount}</strong> filas por errores de formato. Revisa la consola para más detalles.` : '');
+                    showModal("Importación Exitosa", message);
+                } else {
+                    const message = `No se pudo importar ninguna transacción. Revisa el formato del archivo.`
+                                  + (errorCount > 0 ? `<br><br>Se encontraron <strong>${errorCount}</strong> errores de formato en el archivo.` : '');
+                    showModal("Importación Fallida", message);
+                }
+            };
+
+            reader.onerror = function() {
+                showModal("Error de Lectura", "Ocurrió un error al leer el archivo. Asegúrate de que sea un archivo de texto válido.");
+            };
+
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        /**
+         * Resumen y Cálculos
+         */
+        function updateSummary() {
+            const db = getDatabase();
+            const transactions = db[currentCompany] || [];
+            
+            const now = new Date();
+            const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000)); 
+
+            let totalBalance = 0;
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            transactions.forEach(t => {
+                // Rellenar campo si falta (compatibilidad con datos antiguos)
+                if (!t.client_supplier) {
+                    t.client_supplier = 'Desconocido';
+                }
+                
+                totalBalance += t.amount;
+
+                const tDate = new Date(t.date);
+
+                if (tDate >= thirtyDaysAgo) {
+                    if (t.type === 'ingreso') {
+                        totalIncome += t.amount;
+                    } else if (t.type === 'gasto') {
+                        totalExpense += Math.abs(t.amount); 
+                    }
+                }
+            });
+            
+            saveDatabase(db); // Forzar guardado si se actualizó algún registro
+
+            const formatCurrency = (amount) => {
+                const sign = amount < 0 ? '-' : '';
+                return `${sign}$${Math.abs(amount).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+            };
+
+            document.getElementById('total-balance').textContent = formatCurrency(totalBalance);
+            document.getElementById('total-income').textContent = formatCurrency(totalIncome);
+            document.getElementById('total-expense').textContent = formatCurrency(totalExpense);
+        }
+
+        /**
+         * Vistas
+         */
+        window.switchView = (viewId) => {
+            document.querySelectorAll('.view-content').forEach(view => {
+                view.classList.add('hidden');
+            });
+            document.getElementById(`${viewId}-view`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-blue-500', 'text-white');
+                btn.classList.add('text-gray-700', 'hover:bg-blue-100', 'hover:text-blue-600');
+            });
+            const activeBtn = document.getElementById(`nav-${viewId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'bg-blue-500', 'text-white');
+                activeBtn.classList.remove('text-gray-700', 'hover:bg-blue-100', 'hover:text-blue-600');
+            }
+        };
+
+        /**
+         * Conversor de Moneda y Tasa de Cambio
+         */
+        
+        async function fetchExchangeRate() {
+            const API_ID = '3e1645e5d1694d4d80a13d09afb92138'; 
+            const API_URL = `https://openexchangerates.org/api/latest.json?app_id=${API_ID}&symbols=COP`;
+            const DEFAULT_RATE = 3900;
+            const MAX_RETRIES = 3;
+
+            for (let i = 0; i < MAX_RETRIES; i++) {
+                try {
+                    console.log(`Intentando obtener tasa de cambio (Intento ${i + 1})...`);
+                    const response = await fetch(API_URL);
+                    if (!response.ok) {
+                        throw new Error(`Error HTTP: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    const rate = data.rates ? data.rates.COP : null;
+                    
+                    if (rate && rate > 0) {
+                        currentExchangeRate = rate;
+                        console.log(`Tasa de cambio cargada con éxito: 1 USD = ${currentExchangeRate.toFixed(2)} COP`);
+                        return;
+                    } else {
+                        throw new Error("Tasa de cambio inválida o no encontrada en la respuesta.");
+                    }
+                } catch (error) {
+                    console.warn(`Fallo al obtener la tasa de cambio (Intento ${i + 1}): ${error.message}`);
+                    if (i === MAX_RETRIES - 1) {
+                        currentExchangeRate = DEFAULT_RATE;
+                        console.error(`Máximo de reintentos alcanzado. Se usará la tasa de cambio por defecto: 1 USD = ${DEFAULT_RATE.toFixed(2)} COP`);
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+                }
+            }
+        }
+        
+        function updateExchangeRateDisplay() {
+            const displaySpan = document.getElementById('exchange-rate-display');
+            if (currentExchangeRate) {
+                displaySpan.textContent = `$${currentExchangeRate.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} COP`;
+            } else {
+                displaySpan.textContent = 'No disponible';
+            }
+        }
+
+        function handleConvertCurrency() {
+            const usdInput = document.getElementById('usd-amount');
+            const resultSpan = document.getElementById('conversion-result');
+            const usdAmount = parseFloat(usdInput.value);
+
+            if (isNaN(usdAmount) || usdAmount <= 0) {
+                showModal("Error de Conversión", "Por favor, introduce un monto válido en USD.");
+                resultSpan.textContent = '$0.00 COP';
+                return;
+            }
+
+            if (!currentExchangeRate) {
+                showModal("Tasa No Disponible", "La tasa de cambio actual no se ha cargado. Por favor, espera o inténtalo de nuevo.");
+                return;
+            }
+
+            const copAmount = usdAmount * currentExchangeRate;
+            resultSpan.textContent = `$${copAmount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} COP`;
+        }
+
+        // --- INICIO DE LA APLICACIÓN ---
+
+        window.onload = async () => {
+            document.getElementById('date').valueAsDate = new Date();
+
+            await fetchExchangeRate();
+            updateExchangeRateDisplay(); 
+
+            // Asignar manejadores de evento
+            const transactionForm = document.getElementById('transaction-form');
+            if(transactionForm) transactionForm.addEventListener('submit', handleAddTransaction);
+            
+            const editTransactionForm = document.getElementById('edit-transaction-form');
+            if(editTransactionForm) editTransactionForm.addEventListener('submit', handleEditTransaction);
+
+            const companyForm = document.getElementById('company-form');
+            if(companyForm) companyForm.addEventListener('submit', handleAddCompany);
+
+            const importForm = document.getElementById('import-csv-form');
+            if(importForm) importForm.addEventListener('submit', handleImportCSV);
+
+            const convertBtn = document.getElementById('convert-btn');
+            if(convertBtn) convertBtn.addEventListener('click', handleConvertCurrency);
+
+            // Inicialización de datos
+            updateCompanySelector();
+            updateCompanyList();
+            window.switchCompany(currentCompany); 
+            window.switchView('finances');
+        };
+    </script>
+</body>
+</html>
